@@ -40,7 +40,12 @@ namespace Watermelon
         public void Unload()
         {
             isMoving = false;
-            navMeshAgent.enabled = false;
+
+            // The agent can already be destroyed when its world is unloaded
+            if (navMeshAgent != null)
+            {
+                navMeshAgent.enabled = false;
+            }
         }
 
         public void SetWaypoints(params Vector3[] positions)

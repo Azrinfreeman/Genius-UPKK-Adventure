@@ -45,6 +45,8 @@ namespace Watermelon
         {
             instance = this;
 
+            LowEndDeviceProfile.Apply();
+
             CacheComponent(out worldController);
             CacheComponent(out globalUpgradesController);
             CacheComponent(out missionsController);
