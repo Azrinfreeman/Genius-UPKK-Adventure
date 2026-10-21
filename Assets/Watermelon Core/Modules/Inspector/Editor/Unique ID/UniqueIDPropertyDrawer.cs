@@ -67,7 +67,7 @@ namespace Watermelon
                 }
 
                 UniqueIDHandler.IDCase idCase = UniqueIDHandler.GetCase(idValue);
-                int instanceID = property.serializedObject.targetObject.GetInstanceID();
+                int instanceID = property.serializedObject.targetObject.GetEntityId().GetHashCode();
 
                 if (idCase != null)
                 {

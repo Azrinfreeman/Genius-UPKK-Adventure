@@ -26,7 +26,7 @@ namespace Watermelon
 
             foreach (var type in types)
             {
-                UnityEngine.Object[] objects = GameObject.FindObjectsByType(type, FindObjectsInactive.Include, FindObjectsSortMode.None);
+                UnityEngine.Object[] objects = GameObject.FindObjectsByType(type, FindObjectsInactive.Include);
 
                 foreach(var obj in objects)
                 {

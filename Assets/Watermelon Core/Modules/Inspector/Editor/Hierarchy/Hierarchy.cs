@@ -13,8 +13,6 @@ namespace Watermelon
     {
         private static Type sceneHierarchyWindowType;
         private static Type sceneHierarchyType;
-        private static Type treeViewControllerType;
-        private static Type treeViewGUIType;
 
         private static PropertyInfo sceneHierarchyProperty;
         private static FieldInfo hierarchyTreeViewField;
@@ -45,14 +43,6 @@ namespace Watermelon
             sceneHierarchyType = typeof(Editor).Assembly.GetType("UnityEditor.SceneHierarchy");
             hierarchyTreeViewField = sceneHierarchyType.GetField("m_TreeView", BindingFlags.NonPublic | BindingFlags.Instance);
 
-            treeViewControllerType = typeof(TreeViewState).Assembly.GetType("UnityEditor.IMGUI.Controls.TreeViewController");
-            treeViewGUIProperty = treeViewControllerType.GetProperty("gui");
-
-            treeViewGUIType = typeof(UnityEditor.IMGUI.Controls.TreeView).Assembly.GetType("UnityEditor.IMGUI.Controls.TreeViewGUI");
-
-            iconWidthField = treeViewGUIType.GetField("k_IconWidth");
-            iconSpaceField = treeViewGUIType.GetField("k_SpaceBetweenIconAndText");
-
             lastInteractedHierarchyWindow = sceneHierarchyWindowType.GetProperty("lastInteractedHierarchyWindow", BindingFlags.Public | BindingFlags.Static);
             getLastInteractedHierarchyWindow = Lambda<Func<object>>(Property(null, lastInteractedHierarchyWindow)).Compile();
         }
@@ -63,12 +53,34 @@ namespace Watermelon
 
             sceneHierarchy = sceneHierarchyProperty.GetValue(window);
             treeViewController = hierarchyTreeViewField.GetValue(sceneHierarchy);
+
+            // Unity 6.3+ made the tree view types generic, so resolve members from the runtime types
+            treeViewGUIProperty ??= treeViewController.GetType().GetProperty("gui");
             treeViewGUI = treeViewGUIProperty.GetValue(treeViewController);
+
+            iconWidthField ??= FindField(treeViewGUI.GetType(), "k_IconWidth");
+            iconSpaceField ??= FindField(treeViewGUI.GetType(), "k_SpaceBetweenIconAndText");
 
             defaultIconWidth = (float)iconWidthField.GetValue(treeViewGUI);
             defaultSpaceBeforeIcon = (float)iconSpaceField.GetValue(treeViewGUI);
 
             SetIconWidth(0, 18);
+        }
+
+        private static FieldInfo FindField(Type type, string name)
+        {
+            const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
+
+            while (type != null)
+            {
+                FieldInfo field = type.GetField(name, flags);
+
+                if (field != null) return field;
+
+                type = type.BaseType;
+            }
+
+            return null;
         }
 
         private void SetIconWidth(float iconWidth, float spaceBeforeIcon)
@@ -82,9 +94,9 @@ namespace Watermelon
             SetIconWidth(defaultIconWidth, defaultSpaceBeforeIcon);
         }
 
-        public void DrawElementGUI(int instanceID, Rect selectionRect)
+        public void DrawElementGUI(EntityId entityId, Rect selectionRect)
         {
-            GameObject instanceObject = EditorUtility.InstanceIDToObject(instanceID) as GameObject;
+            GameObject instanceObject = EditorUtility.EntityIdToObject(entityId) as GameObject;
 
             if (!instanceObject) return;
 
