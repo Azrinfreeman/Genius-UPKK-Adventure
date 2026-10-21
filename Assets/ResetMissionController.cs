@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
-using Watermelon.AI;
 
 namespace Watermelon
 {
@@ -15,12 +14,6 @@ namespace Watermelon
             instance = this;
             LoadAll();
         }
-
-        // Start is called once before the first execution of Update after the MonoBehaviour is created
-        void Start() { }
-
-        // Update is called once per frame
-        void Update() { }
 
         [System.Serializable]
         public class SaveData
@@ -44,10 +37,14 @@ namespace Watermelon
 
             SaveData data;
 
-            // Check if file exists
+            // PlayerPrefs is the source of truth, the file only restores a missing profile
+            if (PlayerPrefs.GetInt("PlayerTotal") > 0)
+            {
+                return;
+            }
+
             if (File.Exists(path))
             {
-                // File exists → load normally
                 string json = File.ReadAllText(path);
                 data = JsonUtility.FromJson<SaveData>(json);
                 Debug.Log("Save file loaded.");
@@ -71,19 +68,15 @@ namespace Watermelon
 
                 for (int i = 0; i < data.StarsCollected_.Count; i++)
                 {
-                    PlayerPrefs.SetString($"StarsCollected_{i}", data.StarsCollected_[i]);
+                    int.TryParse(data.StarsCollected_[i], out int stars);
+                    PlayerPrefs.SetInt($"StarsCollected_{i}", stars);
                 }
 
                 PlayerPrefs.Save();
             }
             else
             {
-                // File not found → create default data
-                data = new SaveData();
-                data.FirstTime = 1;
-                data.PlayerTotal = 0;
-
-                Debug.Log("No save file found. Creating new save data.");
+                Debug.Log("No save file found.");
             }
         }
 
@@ -113,7 +106,7 @@ namespace Watermelon
             }
         }
 
-        public void SaveAll()
+        public void SaveAll(bool keepStars = true)
         {
             SaveData data = new SaveData();
 
@@ -128,7 +121,8 @@ namespace Watermelon
             {
                 data.Player_.Add(PlayerPrefs.GetString($"Player_{i}", ""));
                 data.PlayerId_.Add(PlayerPrefs.GetString($"Playerid_{i}", ""));
-                data.StarsCollected_.Add(PlayerPrefs.GetString($"StarsCollected_{i}", "0"));
+                int stars = keepStars ? PlayerPrefs.GetInt($"StarsCollected_{i}") : 0;
+                data.StarsCollected_.Add(stars.ToString());
             }
 
             SaveSystem.Save(data);
@@ -172,7 +166,8 @@ namespace Watermelon
 
         IEnumerator resetting()
         {
-            SaveAll();
+            // A reset keeps the player profiles but wipes their stars
+            SaveAll(false);
 
             DeleteSaveFile();
             //delete all saved files

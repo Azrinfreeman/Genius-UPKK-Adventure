@@ -10,6 +10,15 @@ namespace Watermelon
 
         void Awake()
         {
+            // Every world scene carries its own copy with a fixed level; only the first (Game scene) one counts,
+            // otherwise a world copy hijacks the level picked in the menu and goes stale once the world unloads
+            if (instance != null && instance != this)
+            {
+                Destroy(this);
+
+                return;
+            }
+
             instance = this;
         }
 
@@ -45,6 +54,11 @@ namespace Watermelon
         // Start is called before the first frame update
         void Start()
         {
+            if (instance != this || levels.Count > 0)
+            {
+                return;
+            }
+
             levels.AddRange(
                 new List<Levels>
                 {
@@ -402,287 +416,255 @@ namespace Watermelon
                         questions = new List<Question>
                         {
                             new Question(
-                                "Sirah bermaksud cerita tentang kehidupan.",
-                                new List<string> { "Nabi dan Rasul", "Malaikat", "Sahabat" },
+                                "Berapakah bilangan Rukun Islam?",
+                                new List<string> { "Lima", "Tiga", "Enam" },
                                 0
                             ),
                             new Question(
-                                "Sirah mengajar kita tentang Nabi Muhammad.",
-                                new List<string> { "kesihatan", "kehidupan", "pekerjaan" },
-                                1
-                            ),
-                            new Question(
-                                "Sumber utama sirah ialah...",
-                                new List<string>
-                                {
-                                    "al-Quran dan Hadis",
-                                    "buku cerita",
-                                    "surat khabar",
-                                },
-                                0
-                            ),
-                            new Question(
-                                "Kita belajar sirah supaya dapat meniru Nabi Muhammad.",
-                                new List<string>
-                                {
-                                    "meniru akhlak",
-                                    "berlawan dengan",
-                                    "melupakannya",
-                                },
-                                0
-                            ),
-                            new Question(
-                                "Sirah membantu kita menjadi...",
-                                new List<string> { "malas", "sombong", "baik" },
+                                "Rukun Islam yang pertama ialah ...",
+                                new List<string> { "Mendirikan solat", "Berpuasa di bulan Ramadan", "Mengucap dua kalimah syahadah" },
                                 2
                             ),
                             new Question(
-                                "Orang yang tidak belajar sirah akan sukar mengenal...",
-                                new List<string> { "haiwan", "Nabi Muhammad", "tumbuhan" },
-                                1
-                            ),
-                            new Question(
-                                "Sirah ialah satu cara untuk kita mengetahui sejarah...",
-                                new List<string> { "Islam", "negara", "dunia" },
-                                0
-                            ),
-                            new Question(
-                                "Sirah menceritakan perjuangan...",
-                                new List<string> { "sahabat Nabi", "malaikat", "musuh" },
-                                0
-                            ),
-                            new Question(
-                                "Kita hendaklah membaca sirah dengan rasa...",
-                                new List<string> { "marah", "bosan", "cinta kepada Nabi" },
+                                "Rukun Islam yang kedua ialah ...",
+                                new List<string> { "Mengeluarkan zakat", "Menunaikan haji", "Mendirikan solat" },
                                 2
                             ),
                             new Question(
-                                "Pengajaran sirah membantu kita menjadi umat yang...",
-                                new List<string> { "lemah", "kuat dan beriman", "lupa diri" },
+                                "Rukun Islam yang ketiga ialah ...",
+                                new List<string> { "Mengucap syahadah", "Mengeluarkan zakat", "Berpuasa di bulan Ramadan" },
                                 1
                             ),
                             new Question(
-                                "Bapa Nabi Muhammad bernama...",
-                                new List<string> { "Abu Talib", "Abdullah", "Abdul Muttalib" },
+                                "Berpuasa di bulan Ramadan ialah Rukun Islam yang ...",
+                                new List<string> { "Kedua", "Keempat", "Kelima" },
                                 1
                             ),
                             new Question(
-                                "Ibu Nabi Muhammad bernama...",
-                                new List<string> { "Fatimah", "Aminah", "Khadijah" },
-                                1
-                            ),
-                            new Question(
-                                "Datuk Nabi Muhammad bernama...",
-                                new List<string> { "Abu Talib", "Abdul Muttalib", "Hamzah" },
-                                1
-                            ),
-                            new Question(
-                                "Nama penuh Nabi Muhammad ialah Muhammad bin...",
-                                new List<string> { "Abu Talib", "Abdullah", "Abu Bakar" },
-                                1
-                            ),
-                            new Question(
-                                "Nabi Muhammad berasal daripada bangsa...",
-                                new List<string> { "Quraisy", "Rom", "Parsi" },
+                                "Rukun Islam yang kelima ialah ...",
+                                new List<string> { "Menunaikan haji jika mampu", "Mengeluarkan zakat", "Mendirikan solat" },
                                 0
                             ),
                             new Question(
-                                "Nabi Muhammad keturunan Nabi...",
-                                new List<string> { "Isa", "Ibrahim", "Musa" },
-                                1
-                            ),
-                            new Question(
-                                "Nabi Muhammad digelar Al-Amin kerana...",
-                                new List<string>
-                                {
-                                    "suka bergurau",
-                                    "bersikap jujur dan amanah",
-                                    "kuat makan",
-                                },
-                                1
-                            ),
-                            new Question(
-                                "Ibu Nabi Muhammad wafat ketika Baginda masih...",
-                                new List<string> { "bayi", "remaja", "dewasa" },
-                                0
-                            ),
-                            new Question(
-                                "Selepas ibu dan bapa wafat, Nabi dijaga oleh...",
-                                new List<string> { "sahabat", "datuk", "jiran" },
-                                1
-                            ),
-                            new Question(
-                                "Selepas datuk wafat, Nabi dijaga oleh...",
-                                new List<string> { "Abu Talib", "Umar", "Bilal" },
-                                0
-                            ),
-                            new Question(
-                                "Nabi Muhammad ialah... terakhir.",
-                                new List<string> { "rasul", "malaikat", "sahabat" },
-                                0
-                            ),
-                            new Question(
-                                "Nabi Muhammad diutuskan kepada...",
-                                new List<string>
-                                {
-                                    "kaum Arab sahaja",
-                                    "semua manusia",
-                                    "orang Quraisy sahaja",
-                                },
-                                1
-                            ),
-                            new Question(
-                                "Tentera bergajah datang untuk... Kaabah.",
-                                new List<string> { "membina", "memusnahkan", "membersihkan" },
-                                1
-                            ),
-                            new Question(
-                                "Pemimpin tentera bergajah ialah...",
-                                new List<string> { "Abrahah", "Abu Jahal", "Hamzah" },
-                                0
-                            ),
-                            new Question(
-                                "Allah menghantar burung... untuk melawan tentera bergajah.",
-                                new List<string> { "merpati", "ababil", "gagak" },
-                                1
-                            ),
-                            new Question(
-                                "Burung-burung itu membawa...",
-                                new List<string> { "batu", "makanan", "surat" },
-                                0
-                            ),
-                            new Question(
-                                "Peristiwa tentera bergajah berlaku pada tahun...",
-                                new List<string> { "tahun gajah", "tahun unta", "tahun harimau" },
-                                0
-                            ),
-                            new Question(
-                                "Bapa Nabi Muhammad meninggal dunia di...",
-                                new List<string> { "Makkah", "Madinah", "Syam" },
+                                "Dua kalimah syahadah ialah pengakuan bahawa tiada tuhan selain ...",
+                                new List<string> { "Malaikat", "Nabi", "Allah" },
                                 2
                             ),
                             new Question(
-                                "Bapa Nabi wafat sebelum Nabi...",
-                                new List<string> { "lahir", "berkahwin", "berhijrah" },
-                                0
-                            ),
-                            new Question(
-                                "Ibu Nabi bernama Aminah binti...",
-                                new List<string> { "Wahab", "Umar", "Ali" },
-                                0
-                            ),
-                            new Question(
-                                "Datuk Nabi ialah seorang yang...",
-                                new List<string> { "pemarah", "penyayang dan mulia", "sombong" },
+                                "Ibadah bermaksud ...",
+                                new List<string> { "Perbuatan bermain dan bergembira", "Perbuatan taat dan patuh kepada Allah", "Perbuatan mencari harta" },
                                 1
                             ),
                             new Question(
-                                "Peristiwa tentera bergajah menunjukkan Allah itu...",
-                                new List<string> { "lemah", "Maha Kuasa", "lupa" },
+                                "Bersuci bermaksud membersihkan diri daripada ...",
+                                new List<string> { "Habuk dan peluh sahaja", "Najis dan hadas", "Kotoran pada baju sahaja" },
                                 1
                             ),
                             new Question(
-                                "Allah melindungi Kaabah daripada...",
-                                new List<string> { "manusia", "tentera bergajah", "burung" },
-                                1
-                            ),
-                            new Question(
-                                "Peristiwa itu berlaku sebelum Nabi Muhammad...",
-                                new List<string> { "lahir", "berkahwin", "berhijrah" },
-                                0
-                            ),
-                            new Question(
-                                "Nabi Muhammad lahir di...",
-                                new List<string> { "Makkah", "Madinah", "Taif" },
-                                0
-                            ),
-                            new Question(
-                                "Masa kelahiran Nabi ialah pada waktu...",
-                                new List<string> { "pagi", "siang", "malam" },
+                                "Air yang suci dan menyucikan dipanggil air ...",
+                                new List<string> { "Sirap", "Najis", "Mutlak" },
                                 2
                             ),
                             new Question(
-                                "Nabi lahir pada hari...",
-                                new List<string> { "Isnin", "Jumaat", "Sabtu" },
+                                "Contoh air mutlak ialah air ...",
+                                new List<string> { "Hujan", "Teh", "Kopi" },
                                 0
                             ),
                             new Question(
-                                "Tahun kelahiran Nabi dikenali sebagai...",
-                                new List<string> { "tahun unta", "tahun gajah", "tahun hijrah" },
-                                1
+                                "Najis ialah ...",
+                                new List<string> { "Benda wangi yang disukai", "Pakaian yang cantik", "Benda kotor yang menghalang solat" },
+                                2
                             ),
                             new Question(
-                                "Kelahiran Nabi membawa rahmat kepada...",
-                                new List<string>
-                                {
-                                    "umat Islam sahaja",
-                                    "seluruh alam",
-                                    "bangsa Arab sahaja",
-                                },
-                                1
-                            ),
-                            new Question(
-                                "Nama Nabi diberikan oleh...",
-                                new List<string> { "ibunya", "datuknya", "sahabat" },
-                                1
-                            ),
-                            new Question(
-                                "Nabi Muhammad disusukan oleh...",
-                                new List<string> { "Halimah As-Sa'diyah", "Aminah", "Fatimah" },
+                                "Contoh najis ialah ...",
+                                new List<string> { "Air kencing", "Air hujan", "Air laut" },
                                 0
                             ),
                             new Question(
-                                "Kelahiran Nabi disambut dengan penuh...",
-                                new List<string> { "gembira", "sedih", "marah" },
+                                "Istinjak ialah ...",
+                                new List<string> { "Membasuh pinggan selepas makan malam", "Mencuci kereta pada hari Ahad", "Membersihkan qubul dan dubur selepas membuang air" },
+                                2
+                            ),
+                            new Question(
+                                "Kita beristinjak selepas ...",
+                                new List<string> { "Membuang air kecil atau besar", "Makan nasi", "Bangun tidur" },
                                 0
                             ),
                             new Question(
-                                "Nabi Muhammad lahir dalam keadaan...",
-                                new List<string> { "bersih dan suci", "sakit", "menangis kuat" },
+                                "Kita masuk ke tandas dengan melangkah kaki ...",
+                                new List<string> { "Kanan", "Kiri", "Kedua-duanya serentak" },
+                                1
+                            ),
+                            new Question(
+                                "Kebersihan ialah sebahagian daripada ...",
+                                new List<string> { "Permainan", "Iman", "Pakaian" },
+                                1
+                            ),
+                            new Question(
+                                "Pakaian untuk solat mestilah ...",
+                                new List<string> { "Bersih dan suci", "Baru dibeli", "Berwarna putih" },
                                 0
                             ),
                             new Question(
-                                "Datuk Nabi sangat... apabila Nabi lahir.",
-                                new List<string> { "sedih", "gembira", "takut" },
-                                1
-                            ),
-                            new Question(
-                                "Kelahiran Nabi Muhammad menunjukkan kasih sayang... kepada manusia.",
-                                new List<string> { "malaikat", "Allah", "ibu" },
-                                1
-                            ),
-                            new Question(
-                                "Nabi lahir untuk membawa... kepada manusia.",
-                                new List<string> { "kesesatan", "kebenaran", "kesusahan" },
-                                1
-                            ),
-                            new Question(
-                                "Umat Islam patut bersyukur atas... Nabi Muhammad.",
-                                new List<string> { "kematian", "kelahiran", "hijrah" },
-                                1
-                            ),
-                            new Question(
-                                "Nabi ialah contoh... bagi seluruh manusia.",
-                                new List<string> { "buruk", "terbaik", "biasa" },
-                                1
-                            ),
-                            new Question(
-                                "Kelahiran Nabi berlaku selepas peristiwa...",
-                                new List<string> { "Isra' Mikraj", "tentera bergajah", "hijrah" },
-                                1
-                            ),
-                            new Question(
-                                "Kita mesti mencintai Nabi dengan cara...",
-                                new List<string>
-                                {
-                                    "meniru akhlaknya",
-                                    "melupakannya",
-                                    "membencinya",
-                                },
+                                "Wuduk dilakukan untuk menghilangkan ...",
+                                new List<string> { "Hadas kecil", "Rasa lapar", "Rasa penat" },
                                 0
                             ),
-
-                            ///tahapo 2
+                            new Question(
+                                "Kita berwuduk sebelum mendirikan ...",
+                                new List<string> { "Majlis makan", "Solat", "Perlawanan bola" },
+                                1
+                            ),
+                            new Question(
+                                "Wuduk dilakukan dengan menggunakan ...",
+                                new List<string> { "Air sirap", "Air teh", "Air mutlak" },
+                                2
+                            ),
+                            new Question(
+                                "Perkara pertama yang dilakukan dalam wuduk ialah ...",
+                                new List<string> { "Membasuh kaki", "Berniat", "Menyapu kepala" },
+                                1
+                            ),
+                            new Question(
+                                "Rukun wuduk yang kedua ialah ...",
+                                new List<string> { "Membasuh kaki", "Membasuh muka", "Menyapu kepala" },
+                                1
+                            ),
+                            new Question(
+                                "Kita membasuh tangan sehingga ...",
+                                new List<string> { "Bahu", "Siku", "Pergelangan tangan" },
+                                1
+                            ),
+                            new Question(
+                                "Kita membasuh kaki sehingga ...",
+                                new List<string> { "Buku lali", "Lutut", "Jari kaki" },
+                                0
+                            ),
+                            new Question(
+                                "Wuduk menjadi batal apabila kita ...",
+                                new List<string> { "Membuang air kecil", "Membaca Al-Quran", "Menyikat rambut" },
+                                0
+                            ),
+                            new Question(
+                                "Berapakah bilangan solat fardu sehari semalam?",
+                                new List<string> { "Lima", "Tiga", "Tujuh" },
+                                0
+                            ),
+                            new Question(
+                                "Solat fardu yang dikerjakan sebelum matahari terbit ialah ...",
+                                new List<string> { "Zuhur", "Subuh", "Isyak" },
+                                1
+                            ),
+                            new Question(
+                                "Waktu solat Zuhur bermula apabila matahari ...",
+                                new List<string> { "Baru terbit", "Tergelincir dari tengah langit", "Telah terbenam" },
+                                1
+                            ),
+                            new Question(
+                                "Solat Asar dikerjakan pada waktu ...",
+                                new List<string> { "Pagi", "Tengah malam", "Petang" },
+                                2
+                            ),
+                            new Question(
+                                "Solat Maghrib dikerjakan selepas matahari ...",
+                                new List<string> { "Terbenam", "Terbit", "Berada di tengah langit" },
+                                0
+                            ),
+                            new Question(
+                                "Solat Isyak dikerjakan pada waktu ...",
+                                new List<string> { "Malam", "Pagi", "Tengah hari" },
+                                0
+                            ),
+                            new Question(
+                                "Solat Subuh mempunyai ... rakaat.",
+                                new List<string> { "Tiga", "Empat", "Dua" },
+                                2
+                            ),
+                            new Question(
+                                "Berapakah bilangan rakaat solat Maghrib?",
+                                new List<string> { "Dua", "Empat", "Tiga" },
+                                2
+                            ),
+                            new Question(
+                                "Solat Zuhur, Asar dan Isyak masing-masing mempunyai ... rakaat.",
+                                new List<string> { "Empat", "Dua", "Tiga" },
+                                0
+                            ),
+                            new Question(
+                                "Semasa solat, kita menghadap ke arah ...",
+                                new List<string> { "Matahari", "Pintu masjid", "Kiblat" },
+                                2
+                            ),
+                            new Question(
+                                "Seruan untuk memberitahu masuknya waktu solat ialah ...",
+                                new List<string> { "Khutbah", "Doa", "Azan" },
+                                2
+                            ),
+                            new Question(
+                                "Iqamah dilaungkan apabila solat fardu ...",
+                                new List<string> { "Sudah selesai", "Hendak didirikan", "Hendak ditinggalkan" },
+                                1
+                            ),
+                            new Question(
+                                "Orang yang melaungkan azan dipanggil ...",
+                                new List<string> { "Imam", "Makmum", "Muazin" },
+                                2
+                            ),
+                            new Question(
+                                "Solat dimulakan dengan ...",
+                                new List<string> { "Takbiratulihram", "Salam", "Sujud" },
+                                0
+                            ),
+                            new Question(
+                                "Kita wajib berpuasa pada bulan ...",
+                                new List<string> { "Syawal", "Ramadan", "Zulhijah" },
+                                1
+                            ),
+                            new Question(
+                                "Orang yang berpuasa menahan diri daripada makan dan minum bermula waktu ...",
+                                new List<string> { "Zuhur", "Maghrib", "Subuh" },
+                                2
+                            ),
+                            new Question(
+                                "Kita berbuka puasa apabila masuk waktu ...",
+                                new List<string> { "Maghrib", "Zuhur", "Asar" },
+                                0
+                            ),
+                            new Question(
+                                "Hari raya selepas bulan Ramadan ialah ...",
+                                new List<string> { "Aidiladha", "Aidilfitri", "Maulidur Rasul" },
+                                1
+                            ),
+                            new Question(
+                                "Zakat ialah harta yang wajib dikeluarkan kepada ...",
+                                new List<string> { "Sesiapa sahaja", "Golongan yang berhak menerimanya", "Kawan yang kita suka" },
+                                1
+                            ),
+                            new Question(
+                                "Zakat fitrah wajib dikeluarkan oleh setiap ...",
+                                new List<string> { "Muslim yang berkemampuan", "Pelajar sahaja", "Orang kaya sahaja" },
+                                0
+                            ),
+                            new Question(
+                                "Ibadah haji dikerjakan di tanah suci ...",
+                                new List<string> { "Kuala Lumpur", "Kaherah", "Makkah" },
+                                2
+                            ),
+                            new Question(
+                                "Sebelum makan, kita membaca ...",
+                                new List<string> { "Alhamdulillah", "Bismillah", "Astaghfirullah" },
+                                1
+                            ),
+                            new Question(
+                                "Selepas makan, kita mengucapkan ...",
+                                new List<string> { "Alhamdulillah", "Bismillah", "Subhanallah" },
+                                0
+                            ),
+                            new Question(
+                                "Solat yang dikerjakan beramai-ramai bersama imam dipanggil solat ...",
+                                new List<string> { "Bersendirian", "Qasar", "Berjemaah" },
+                                2
+                            ),
                         },
                     },
                     //level 3 Sirah Tahap 1
@@ -1315,7 +1297,7 @@ namespace Watermelon
                                 0
                             ),
                             new Question(
-                                "Kita mesti beriman dan kepada Allah.",
+                                "Kita mesti beriman dan ... kepada Allah.",
                                 new List<string> { "Bersyukur", "Melawan", "Marah" },
                                 0
                             ),
@@ -6113,17 +6095,6 @@ namespace Watermelon
                                 1
                             ),
                             new Question(
-                                "Akibat tidak beradab dengan orang dewasa ialah?",
-                                new List<string>
-                                {
-                                    "Disayangi",
-                                    "Dihormati",
-                                    "Dipandang rendah",
-                                    "Dikasihi",
-                                },
-                                2
-                            ),
-                            new Question(
                                 "Apabila berbicara dengan orang dewasa kita hendaklah?",
                                 new List<string>
                                 {
@@ -8502,17 +8473,6 @@ namespace Watermelon
                                     "Orang bukan Islam",
                                 },
                                 2
-                            ),
-                            new Question(
-                                "Mengiringi jenazah hingga ke kubur adalah?",
-                                new List<string>
-                                {
-                                    "Amalan mulia",
-                                    "Amalan buruk",
-                                    "Tidak penting",
-                                    "Dilarang",
-                                },
-                                0
                             ),
                             new Question(
                                 "Kemudahan masjid seperti?",

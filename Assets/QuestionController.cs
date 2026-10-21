@@ -1,18 +1,22 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Watermelon
 {
     public class QuestionController : MonoBehaviour
     {
-        public static System.Random rnd = new();
+        private const int QUESTIONS_PER_ROUND = 5;
+        private const int MAX_LEVEL_WITH_THREE_OPTIONS = 12;
+        private const int STARS_PER_CORRECT_ANSWER = 10;
 
-        public static System.Random rnd1 = new();
+        private static readonly Color32 NormalColor = new Color32(255, 255, 255, 255);
+        private static readonly Color32 DisabledColor = new Color32(77, 99, 243, 255);
+        private static readonly Color32 CorrectColor = new Color32(54, 217, 42, 255);
+
+        public static System.Random rnd = new();
 
         public int level;
 
@@ -23,8 +27,6 @@ namespace Watermelon
         public List<Transform> buttonParents;
 
         public int buttonNum;
-        public List<int> randomAnswer;
-        private int answers;
 
         public Transform tick;
         public Transform cross;
@@ -32,21 +34,21 @@ namespace Watermelon
         //hold answers in array
         public List<string> answerArray = new List<string>();
 
-        // Start is called once before the first execution of Update after the MonoBehaviour is created
+        private AudioSource rewardedSound;
+        private AudioSource yaySound;
+        private AudioSource wrongSound;
+        private AudioSource awwSound;
+        private AudioSource notificationSound;
+
+        // Shuffled question indexes for the current round, so a question is not repeated within it
+        private readonly List<int> questionDeck = new List<int>();
+
+        private int OptionCount => level <= MAX_LEVEL_WITH_THREE_OPTIONS ? 3 : 4;
+
         void Start()
         {
-            // Invoke("showQuestion", 0.4f);
             numCount = 0;
-            textNumCount.text = (numCount + 1).ToString();
-        }
-
-        // Update is called once per frame
-        void Update()
-        {
-            if (numCount < 5)
-            {
-                textNumCount.text = (numCount + 1).ToString();
-            }
+            UpdateCounterText();
         }
 
         public void showQuestion()
@@ -56,21 +58,9 @@ namespace Watermelon
 
         public void ResetButton()
         {
-            if (level <= 12)
+            for (int i = 0; i < OptionCount; i++)
             {
-                for (int a = 0; a < 3; a++)
-                {
-                    buttonParents[a].GetComponent<Button>().enabled = true;
-                    buttonParents[a].GetComponent<Image>().color = new Color32(255, 255, 255, 255);
-                }
-            }
-            else
-            {
-                for (int a = 0; a < 4; a++)
-                {
-                    buttonParents[a].GetComponent<Button>().enabled = true;
-                    buttonParents[a].GetComponent<Image>().color = new Color32(255, 255, 255, 255);
-                }
+                SetButtonState(i, true, NormalColor);
             }
         }
 
@@ -82,342 +72,213 @@ namespace Watermelon
         IEnumerator roundCollected(int buttonNum)
         {
             DisableAllButtons();
-            if (!GameObject.Find("rewarded").GetComponent<AudioSource>().isPlaying)
+
+            AudioSource rewarded = GetSound(ref rewardedSound, "rewarded");
+            if (rewarded != null && !rewarded.isPlaying)
             {
-                GameObject.Find("rewarded").GetComponent<AudioSource>().Play();
-                GameObject.Find("yay").GetComponent<AudioSource>().Play();
+                rewarded.Play();
+                GetSound(ref yaySound, "yay")?.Play();
             }
-            buttonParents[buttonNum].GetComponent<Image>().color = new Color32(54, 217, 42, 255);
-            //post question
-            ScoreController.instance.AddScore(10);
+
+            buttonParents[buttonNum].GetComponent<Image>().color = CorrectColor;
+
+            ScoreController.instance.AddScore(STARS_PER_CORRECT_ANSWER);
             tick.gameObject.SetActive(true);
             yield return new WaitForSeconds(2f);
             tick.gameObject.SetActive(false);
-            //EnableAllButtons();
+
             yield return new WaitForSeconds(0.3f);
-            //repeat
+
             RepeatQuestion();
         }
 
         public void RepeatQuestion()
         {
             numCount++;
-            if (numCount < 5)
+            if (numCount < QUESTIONS_PER_ROUND)
             {
+                UpdateCounterText();
                 showQuestion();
             }
             else
             {
                 numCount = 0;
+                questionDeck.Clear();
                 transform.GetComponent<Animator>().Play("QuestionHide");
             }
         }
 
         void DisableAllButtons()
         {
-            if (level <= 12)
+            for (int i = 0; i < OptionCount; i++)
             {
-                for (int a = 0; a < 3; a++)
-                {
-                    buttonParents[a].GetComponent<Button>().enabled = false;
-                    buttonParents[a].GetComponent<Image>().color = new Color32(77, 99, 243, 255);
-                    Debug.Log("Clear button");
-                }
-            }
-            else
-            {
-                for (int a = 0; a < 4; a++)
-                {
-                    buttonParents[a].GetComponent<Button>().enabled = false;
-                    buttonParents[a].GetComponent<Image>().color = new Color32(77, 99, 243, 255);
-                    Debug.Log("Clear button");
-                }
+                SetButtonState(i, false, DisabledColor);
             }
         }
 
         void EnableAllButtons()
         {
-            if (level <= 12)
+            for (int i = 0; i < OptionCount; i++)
             {
-                for (int a = 0; a < 3; a++)
+                buttonParents[i].GetComponent<Button>().enabled = true;
+            }
+        }
+
+        private void SetButtonState(int index, bool enabled, Color32 color)
+        {
+            buttonParents[index].GetComponent<Button>().enabled = enabled;
+            buttonParents[index].GetComponent<Image>().color = color;
+        }
+
+        private void UpdateCounterText()
+        {
+            textNumCount.text = (Mathf.Min(numCount, QUESTIONS_PER_ROUND - 1) + 1).ToString();
+        }
+
+        private AudioSource GetSound(ref AudioSource cache, string objectName)
+        {
+            if (cache == null)
+            {
+                GameObject soundObject = GameObject.Find(objectName);
+
+                if (soundObject != null)
                 {
-                    buttonParents[a].GetComponent<Button>().enabled = true;
+                    cache = soundObject.GetComponent<AudioSource>();
                 }
             }
-            else
+
+            return cache;
+        }
+
+        // Draws the next question index from a shuffled deck, refilling it when it runs out
+        private int DrawQuestionIndex(int questionCount)
+        {
+            if (questionDeck.Count == 0)
             {
-                for (int a = 0; a < 4; a++)
+                for (int i = 0; i < questionCount; i++)
                 {
-                    buttonParents[a].GetComponent<Button>().enabled = true;
+                    questionDeck.Add(i);
                 }
+
+                Shuffle(questionDeck);
+            }
+
+            int index = questionDeck[questionDeck.Count - 1];
+            questionDeck.RemoveAt(questionDeck.Count - 1);
+
+            return index;
+        }
+
+        private static void Shuffle<T>(IList<T> list)
+        {
+            for (int i = list.Count - 1; i > 0; i--)
+            {
+                int j = rnd.Next(i + 1);
+
+                (list[i], list[j]) = (list[j], list[i]);
             }
         }
 
         IEnumerator showQuest()
         {
-            //choose which index in the list to display the qeuestion
-            questionNumber = rnd1.Next(
-                0,
-                QuestionClasses.instance.levels[level - 1].questions.Count
-            );
-
-            answers = questionNumber;
-            //display question
-            questionText.text = QuestionClasses
-                .instance.levels[level - 1]
-                .questions[questionNumber]
-                .question.ToString();
-            //apply answer to button
-
-            //choose which button to put answer
-            if (level <= 12)
+            if (
+                QuestionClasses.instance == null
+                || level < 1
+                || level > QuestionClasses.instance.levels.Count
+                || QuestionClasses.instance.levels[level - 1].questions.Count == 0
+            )
             {
-                buttonNum = rnd.Next(3);
+                Debug.LogError("[QuestionController] No questions available for level " + level);
+
+                HideQuestion();
+
+                yield break;
             }
-            else
+
+            List<QuestionClasses.Question> questions = QuestionClasses
+                .instance
+                .levels[level - 1]
+                .questions;
+
+            // A new round starts a fresh deck
+            if (numCount == 0)
             {
-                buttonNum = rnd.Next(4);
+                questionDeck.Clear();
             }
+
+            questionNumber = DrawQuestionIndex(questions.Count);
+
+            QuestionClasses.Question question = questions[questionNumber];
+
+            int optionCount = OptionCount;
+
+            if (question.answerButton.Count < optionCount)
+            {
+                Debug.LogError(
+                    "[QuestionController] Question has fewer than "
+                        + optionCount
+                        + " options: "
+                        + question.question
+                );
+
+                HideQuestion();
+
+                yield break;
+            }
+
+            questionText.text = question.question;
+
+            // Shuffle the options, then find where the correct one ended up
+            List<int> optionOrder = new List<int>();
+            for (int i = 0; i < optionCount; i++)
+            {
+                optionOrder.Add(i);
+            }
+
+            Shuffle(optionOrder);
 
             answerArray.Clear();
-            //assign to list temp
+            buttonNum = 0;
 
-            if (level <= 12)
+            for (int i = 0; i < optionCount; i++)
             {
-                for (int b = 0; b < 3; b++)
+                answerArray.Add(question.answerButton[optionOrder[i]]);
+
+                if (optionOrder[i] == question.AnswerOnButton)
                 {
-                    answerArray.Add(
-                        QuestionClasses.instance.levels[level - 1].questions[answers].answerButton[
-                            b
-                        ]
-                    );
-                }
-            }
-            else
-            {
-                for (int b = 0; b < 4; b++)
-                {
-                    answerArray.Add(
-                        QuestionClasses.instance.levels[level - 1].questions[answers].answerButton[
-                            b
-                        ]
-                    );
+                    buttonNum = i;
                 }
             }
 
-            //add function to button
-            //clear the button of any text and function
+            int correctButton = buttonNum;
 
-            if (level <= 12)
+            for (int i = 0; i < buttonParents.Count; i++)
             {
-                buttonParents[3].gameObject.SetActive(false);
-                for (int a = 0; a < 3; a++)
-                {
-                    buttonParents[a].GetComponent<Button>().onClick.RemoveAllListeners();
-                    buttonParents[a]
-                        .GetComponent<Button>()
-                        .transform.GetChild(0)
-                        .GetComponent<TextMeshProUGUI>()
-                        .text = "";
-                    buttonParents[a].GetComponent<Image>().color = new Color32(255, 255, 255, 255);
-                    Debug.Log("Clear button");
-                }
-            }
-            else
-            {
-                Debug.Log("leve more than 4");
-                for (int a = 0; a < 4; a++)
-                {
-                    Debug.Log("count: " + a);
-                    buttonParents[a].GetComponent<Button>().onClick.RemoveAllListeners();
-                    buttonParents[a]
-                        .GetComponent<Button>()
-                        .transform.GetChild(0)
-                        .GetComponent<TextMeshProUGUI>()
-                        .text = "";
-                    buttonParents[a].GetComponent<Image>().color = new Color32(255, 255, 255, 255);
-                    Debug.Log("Clear button");
-                }
+                buttonParents[i].gameObject.SetActive(i < optionCount);
             }
 
-            //apply the right button along with text
-            buttonParents[buttonNum]
-                .GetComponent<Button>()
-                .onClick.AddListener(() => CorrectButtonFunction(buttonNum));
-            buttonParents[buttonNum].GetChild(0).GetComponent<TextMeshProUGUI>().text = answerArray[
-                QuestionClasses.instance.levels[level - 1].questions[answers].AnswerOnButton
-            ];
-            //remove from the array
-
-            answerArray.RemoveAt(
-                QuestionClasses.instance.levels[level - 1].questions[answers].AnswerOnButton
-            );
-            //apply wrong answer to any button
-
-            if (level <= 12)
+            for (int i = 0; i < optionCount; i++)
             {
-                for (int i = 0; i < 3; i++)
+                Button button = buttonParents[i].GetComponent<Button>();
+                button.onClick.RemoveAllListeners();
+
+                if (i == correctButton)
                 {
-                    if (i != buttonNum)
-                    {
-                        //the list
-                        int chooseRandom = rnd.Next(
-                            0,
-                            QuestionClasses.instance.levels[level - 1].questions.Count
-                        );
-
-                        //if list is empty (first time)
-                        if (randomAnswer.Count == 0)
-                        {
-                            while (chooseRandom == questionNumber)
-                            {
-                                chooseRandom = rnd.Next(
-                                    0,
-                                    QuestionClasses.instance.levels[level - 1].questions.Count
-                                );
-                            }
-                            randomAnswer.Add(chooseRandom);
-                        }
-                        else
-                        {
-                            // check if randomnumbers are duplicated in list
-                            for (int l = 0; l < randomAnswer.Count; l++)
-                            {
-                                //                        Debug.Log("Check");
-                                while (randomAnswer[l] == chooseRandom)
-                                {
-                                    //          Debug.Log("Duplicated");
-                                    //generate new number if chooseRandom already in the list
-                                    chooseRandom = rnd.Next(
-                                        0,
-                                        QuestionClasses.instance.levels[level - 1].questions.Count
-                                    );
-                                }
-                            }
-                            //check if answers is already selected from the list
-                            while (chooseRandom == answers)
-                            {
-                                Debug.Log("Duplicated");
-                                //generate new number if chooseRandom already in the list
-                                chooseRandom = rnd.Next(
-                                    0,
-                                    QuestionClasses.instance.levels[level - 1].questions.Count
-                                );
-                            }
-
-                            //
-
-                            randomAnswer.Add(chooseRandom);
-                        }
-                        buttonParents[i].GetComponent<Button>().onClick.RemoveAllListeners();
-                        buttonParents[i]
-                            .GetComponent<Button>()
-                            .onClick.AddListener(() => buttonFunction());
-
-                        //button salah
-
-                        Debug.Log("i = " + i);
-                        Debug.Log(
-                            QuestionClasses
-                                .instance
-                                .levels[level - 1]
-                                .questions[answers]
-                                .answerButton[0]
-                        );
-                        buttonParents[i]
-                            .transform.GetChild(0)
-                            .GetComponent<TextMeshProUGUI>()
-                            .text = answerArray[0];
-
-                        //remove from the array
-                        answerArray.RemoveAt(0);
-                    }
+                    button.onClick.AddListener(() => CorrectButtonFunction(correctButton));
                 }
-            }
-            else
-            {
-                for (int i = 0; i < 4; i++)
+                else
                 {
-                    if (i != buttonNum)
-                    {
-                        //the list
-                        int chooseRandom = rnd.Next(
-                            0,
-                            QuestionClasses.instance.levels[level - 1].questions.Count
-                        );
-
-                        //if list is empty (first time)
-                        if (randomAnswer.Count == 0)
-                        {
-                            while (chooseRandom == questionNumber)
-                            {
-                                chooseRandom = rnd.Next(
-                                    0,
-                                    QuestionClasses.instance.levels[level - 1].questions.Count
-                                );
-                            }
-                            randomAnswer.Add(chooseRandom);
-                        }
-                        else
-                        {
-                            // check if randomnumbers are duplicated in list
-                            for (int l = 0; l < randomAnswer.Count; l++)
-                            {
-                                //                        Debug.Log("Check");
-                                while (randomAnswer[l] == chooseRandom)
-                                {
-                                    //          Debug.Log("Duplicated");
-                                    //generate new number if chooseRandom already in the list
-                                    chooseRandom = rnd.Next(
-                                        0,
-                                        QuestionClasses.instance.levels[level - 1].questions.Count
-                                    );
-                                }
-                            }
-                            //check if answers is already selected from the list
-                            while (chooseRandom == answers)
-                            {
-                                Debug.Log("Duplicated");
-                                //generate new number if chooseRandom already in the list
-                                chooseRandom = rnd.Next(
-                                    0,
-                                    QuestionClasses.instance.levels[level - 1].questions.Count
-                                );
-                            }
-
-                            //
-
-                            randomAnswer.Add(chooseRandom);
-                        }
-                        buttonParents[i].GetComponent<Button>().onClick.RemoveAllListeners();
-                        buttonParents[i]
-                            .GetComponent<Button>()
-                            .onClick.AddListener(() => buttonFunction());
-
-                        //button salah
-
-                        Debug.Log("i = " + i);
-                        Debug.Log(
-                            QuestionClasses
-                                .instance
-                                .levels[level - 1]
-                                .questions[answers]
-                                .answerButton[0]
-                        );
-                        buttonParents[i]
-                            .transform.GetChild(0)
-                            .GetComponent<TextMeshProUGUI>()
-                            .text = answerArray[0];
-
-                        //remove from the array
-                        answerArray.RemoveAt(0);
-                    }
+                    button.onClick.AddListener(() => buttonFunction());
                 }
+
+                buttonParents[i].GetChild(0).GetComponent<TextMeshProUGUI>().text = answerArray[i];
+                buttonParents[i].GetComponent<Image>().color = NormalColor;
             }
-            //play notidication sound
-            if (!GameObject.Find("Notification").GetComponent<AudioSource>().isPlaying)
+
+            AudioSource notification = GetSound(ref notificationSound, "Notification");
+            if (notification != null && !notification.isPlaying)
             {
-                GameObject.Find("Notification").GetComponent<AudioSource>().Play();
+                notification.Play();
             }
 
             yield return new WaitForSeconds(1.2f);
@@ -433,17 +294,19 @@ namespace Watermelon
         {
             DisableAllButtons();
 
-            if (!GameObject.Find("wrong").GetComponent<AudioSource>().isPlaying)
+            AudioSource wrong = GetSound(ref wrongSound, "wrong");
+            if (wrong != null && !wrong.isPlaying)
             {
-                GameObject.Find("wrong").GetComponent<AudioSource>().Play();
-                GameObject.Find("aww").GetComponent<AudioSource>().Play();
+                wrong.Play();
+                GetSound(ref awwSound, "aww")?.Play();
             }
-            buttonParents[buttonNum].GetComponent<Image>().color = new Color32(54, 217, 42, 255);
+
+            // Show the right answer
+            buttonParents[buttonNum].GetComponent<Image>().color = CorrectColor;
             cross.gameObject.SetActive(true);
             yield return new WaitForSeconds(2f);
             cross.gameObject.SetActive(false);
 
-            //repeat
             RepeatQuestion();
         }
 

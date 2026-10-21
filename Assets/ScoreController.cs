@@ -29,6 +29,11 @@ namespace Watermelon
                 totalScore
             );
             textTotalScore.text = totalScore.ToString();
+
+            if (ResetMissionController.instance != null)
+            {
+                ResetMissionController.instance.SaveAll();
+            }
         }
 
         // Start is called once before the first execution of Update after the MonoBehaviour is created
