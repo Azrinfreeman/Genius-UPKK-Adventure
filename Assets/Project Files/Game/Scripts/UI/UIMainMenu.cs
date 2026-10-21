@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using UnityEngine.Video;
 
 namespace Watermelon
 {
@@ -29,6 +30,10 @@ namespace Watermelon
 
         [SerializeField]
         Button quitButton;
+
+        private VideoPlayer backgroundVideo;
+        private RawImage backgroundImage;
+        private Vector2 fittedParentSize;
 
         public void ResetData()
         {
@@ -88,12 +93,119 @@ namespace Watermelon
 
         public override void PlayShowAnimation()
         {
+            SetBackgroundVideoPlaying(true);
+
             UIController.OnPageOpened(this);
         }
 
         public override void PlayHideAnimation()
         {
+            SetBackgroundVideoPlaying(false);
+
             UIController.OnPageClosed(this);
+        }
+
+        // The menu background video must not keep decoding (and holding its render texture) while a world is loaded
+        private void SetBackgroundVideoPlaying(bool isPlaying)
+        {
+            if (backgroundVideo == null)
+            {
+                backgroundVideo = FindAnyObjectByType<VideoPlayer>(FindObjectsInactive.Include);
+
+                if (backgroundVideo == null)
+                {
+                    return;
+                }
+
+                // The video fills its render texture exactly, the image below then covers the screen
+                backgroundVideo.aspectRatio = VideoAspectRatio.Stretch;
+            }
+
+            if (isPlaying)
+            {
+                FitBackgroundVideo();
+
+                if (!backgroundVideo.isPlaying)
+                {
+                    backgroundVideo.Play();
+                }
+            }
+            else
+            {
+                backgroundVideo.Stop();
+
+                if (backgroundVideo.targetTexture != null)
+                {
+                    backgroundVideo.targetTexture.Release();
+                }
+            }
+        }
+
+        // Scales the video image to cover the whole parent (like CSS "cover"), so any screen shape or resolution stays filled
+        private void FitBackgroundVideo()
+        {
+            if (backgroundVideo == null || backgroundVideo.clip == null || backgroundVideo.targetTexture == null)
+            {
+                return;
+            }
+
+            if (backgroundImage == null)
+            {
+                foreach (RawImage image in GetComponentsInChildren<RawImage>(true))
+                {
+                    if (image.texture == backgroundVideo.targetTexture)
+                    {
+                        backgroundImage = image;
+
+                        break;
+                    }
+                }
+
+                if (backgroundImage == null)
+                {
+                    return;
+                }
+            }
+
+            RectTransform imageRect = backgroundImage.rectTransform;
+            RectTransform parentRect = imageRect.parent as RectTransform;
+
+            if (parentRect == null)
+            {
+                return;
+            }
+
+            Vector2 parentSize = parentRect.rect.size;
+
+            if (parentSize.x <= 0 || parentSize.y <= 0)
+            {
+                return;
+            }
+
+            float videoAspect = (float)backgroundVideo.clip.width / backgroundVideo.clip.height;
+            float width = parentSize.x;
+            float height = width / videoAspect;
+
+            if (height < parentSize.y)
+            {
+                height = parentSize.y;
+                width = height * videoAspect;
+            }
+
+            imageRect.anchorMin = imageRect.anchorMax = imageRect.pivot = new Vector2(0.5f, 0.5f);
+            imageRect.anchoredPosition = Vector2.zero;
+            imageRect.sizeDelta = new Vector2(width, height);
+
+            fittedParentSize = parentSize;
+        }
+
+        private void Update()
+        {
+            // Screen size or orientation changed while the menu is visible
+            if (backgroundImage != null && backgroundImage.rectTransform.parent is RectTransform parentRect && parentRect.rect.size != fittedParentSize)
+            {
+                FitBackgroundVideo();
+            }
         }
 
         #endregion

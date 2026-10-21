@@ -52,15 +52,27 @@ public class TransformController2 : MonoBehaviour
         contentHeight = transform;
     }
 
+    private RectTransform contentRect;
+    private int appliedCount = -1;
+
     // Update is called once per frame
     void Update()
     {
+        // Resizing the content every frame forces a UI layout rebuild, so only do it when the list changed
+        if (listClones.Count == appliedCount)
+        {
+            return;
+        }
+
+        appliedCount = listClones.Count;
         children = listClones.Count;
 
-        contentHeight.GetComponent<RectTransform>().sizeDelta = new Vector2(
-            1001,
-            200 * listClones.Count
-        );
+        if (contentRect == null || contentRect.transform != contentHeight)
+        {
+            contentRect = contentHeight.GetComponent<RectTransform>();
+        }
+
+        contentRect.sizeDelta = new Vector2(1001, 200 * listClones.Count);
     }
 
     private void OnDisable()
@@ -80,6 +92,7 @@ public class TransformController2 : MonoBehaviour
     {
         children = 0;
         contentHeight = transform;
+        appliedCount = -1;
 
         children = listClones.Count;
 

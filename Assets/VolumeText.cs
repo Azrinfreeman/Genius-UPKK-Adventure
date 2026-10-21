@@ -9,14 +9,28 @@ namespace Watermelon
     {
         public float value;
 
-        // Start is called once before the first execution of Update after the MonoBehaviour is created
-        void Start() { }
+        private Slider slider;
+        private TextMeshProUGUI label;
+        private float shownValue = -1f;
 
-        // Update is called once per frame
+        void Awake()
+        {
+            slider = transform.parent.transform.parent.GetComponent<Slider>();
+            label = GetComponent<TextMeshProUGUI>();
+        }
+
         void Update()
         {
-            value = transform.parent.transform.parent.GetComponent<Slider>().value * 100;
-            GetComponent<TextMeshProUGUI>().text = value.ToString("00") + "%";
+            value = slider.value * 100;
+
+            // Only rebuild the text when the slider actually moved
+            if (value == shownValue)
+            {
+                return;
+            }
+
+            shownValue = value;
+            label.text = value.ToString("00") + "%";
         }
     }
 }
