@@ -38,7 +38,7 @@ namespace Watermelon
         public static void InjectInstanceComponent<T>(string variableName, object value, BindingFlags bindingFlags = BindingFlags.NonPublic | BindingFlags.Instance) where T : Object
         {
 #if UNITY_6000
-            T component = UnityEngine.Object.FindFirstObjectByType<T>(FindObjectsInactive.Include);
+            T component = UnityEngine.Object.FindAnyObjectByType<T>(FindObjectsInactive.Include);
 #else
             T component = UnityEngine.Object.FindObjectOfType<T>(true);
 #endif

@@ -49,8 +49,8 @@ namespace Watermelon
                     }
                 }
 
-                EditorApplication.hierarchyWindowItemOnGUI -= HighlightItems;
-                EditorApplication.hierarchyWindowItemOnGUI += HighlightItems; 
+                EditorApplication.hierarchyWindowItemByEntityIdOnGUI -= HighlightItems;
+                EditorApplication.hierarchyWindowItemByEntityIdOnGUI += HighlightItems;
                 
                 PrefabStage.prefabStageClosing += OnPrefabStageClosing;
             }
@@ -70,7 +70,7 @@ namespace Watermelon
             Hierarchy.ClearHierarchies();
         }
 
-        private static void HighlightItems(int instanceID, Rect selectionRect)
+        private static void HighlightItems(EntityId entityId, Rect selectionRect)
         {
             if (!CoreEditor.UseHierarchyIcons)
             {
@@ -80,7 +80,7 @@ namespace Watermelon
             }
 
             Hierarchy hierarchy = Hierarchy.GetLastHierarchy();
-            hierarchy.DrawElementGUI(instanceID, selectionRect);
+            hierarchy.DrawElementGUI(entityId, selectionRect);
         }
 
         public static Texture GetTexture(UnityEngine.Object hierarchyObject)
