@@ -6,8 +6,10 @@ using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.Video;
 
-public class WebOptimizer : IPostprocessBuildWithReport
+public class WebOptimizer : IPostprocessBuildWithReport, IProcessSceneWithReport
 {
     private static readonly string[] RequiredWebGLDefines =
     {
@@ -18,6 +20,9 @@ public class WebOptimizer : IPostprocessBuildWithReport
         "MODULE_HAPTIC",
         "MODULE_CURVE",
     };
+
+    private const string MusicFolder = "Assets/Project Files/Game/Audio/Music";
+    private const string RendererDataPath = "Assets/Project Files/Data/Pipeline/Universal Renderer Data.asset";
 
     public int callbackOrder => 100;
 
@@ -31,8 +36,9 @@ public class WebOptimizer : IPostprocessBuildWithReport
         PlayerSettings.stripEngineCode = true;
         PlayerSettings.stripUnusedMeshComponents = true;
 
-        PlayerSettings.WebGL.dataCaching = true;
-        PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
+        // Disable UnityCache (window.caches) and use Gzip + DecompressionFallback for sandbox="allow-scripts" iframes.
+        PlayerSettings.WebGL.dataCaching = false;
+        PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
         PlayerSettings.WebGL.decompressionFallback = true;
         PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
         PlayerSettings.WebGL.debugSymbolMode = WebGLDebugSymbolMode.Off;
@@ -61,6 +67,9 @@ public class WebOptimizer : IPostprocessBuildWithReport
         UnityEditor.WebGL.UserBuildSettings.codeOptimization =
             UnityEditor.WebGL.WasmCodeOptimization.DiskSizeLTO;
 
+        ApplyWebGLMusicOverrides();
+        RemoveInactiveSSAOFeature();
+
         AssetDatabase.SaveAssets();
 
         Debug.Log(
@@ -81,6 +90,97 @@ public class WebOptimizer : IPostprocessBuildWithReport
             + $"  defines = {PlayerSettings.GetScriptingDefineSymbols(target)}\n"
             + $"  codeOptimization = {UnityEditor.WebGL.UserBuildSettings.codeOptimization}"
         );
+    }
+
+    private static void ApplyWebGLMusicOverrides()
+    {
+        if (!AssetDatabase.IsValidFolder(MusicFolder))
+        {
+            return;
+        }
+
+        string[] guids = AssetDatabase.FindAssets("t:AudioClip", new[] { MusicFolder });
+        int updatedCount = 0;
+
+        foreach (string guid in guids)
+        {
+            string assetPath = AssetDatabase.GUIDToAssetPath(guid);
+            AudioImporter importer = AssetImporter.GetAtPath(assetPath) as AudioImporter;
+            if (importer == null)
+            {
+                continue;
+            }
+
+            AudioImporterSampleSettings webSettings = importer.GetOverrideSampleSettings("WebGL");
+            bool needsUpdate =
+                !importer.ContainsSampleSettingsOverride("WebGL")
+                || webSettings.loadType != AudioClipLoadType.CompressedInMemory
+                || webSettings.compressionFormat != AudioCompressionFormat.Vorbis
+                || !importer.forceToMono;
+
+            if (!needsUpdate)
+            {
+                continue;
+            }
+
+            importer.forceToMono = true;
+            webSettings.loadType = AudioClipLoadType.CompressedInMemory;
+            webSettings.compressionFormat = AudioCompressionFormat.Vorbis;
+            webSettings.quality = 0.4f;
+            webSettings.sampleRateSetting = AudioSampleRateSetting.OverrideSampleRate;
+            webSettings.sampleRateOverride = 22050;
+            importer.SetOverrideSampleSettings("WebGL", webSettings);
+            importer.SaveAndReimport();
+            updatedCount++;
+        }
+
+        Debug.Log($"Applied WebGL CompressedInMemory audio override to {updatedCount} music clips.");
+    }
+
+    private static void RemoveInactiveSSAOFeature()
+    {
+        UnityEngine.Object rendererAsset = AssetDatabase.LoadMainAssetAtPath(RendererDataPath);
+        if (rendererAsset == null)
+        {
+            return;
+        }
+
+        SerializedObject so = new SerializedObject(rendererAsset);
+        SerializedProperty features = so.FindProperty("m_RendererFeatures");
+        if (features == null || !features.isArray)
+        {
+            return;
+        }
+
+        bool removed = false;
+        for (int i = features.arraySize - 1; i >= 0; i--)
+        {
+            SerializedProperty elem = features.GetArrayElementAtIndex(i);
+            UnityEngine.Object featureObj = elem.objectReferenceValue;
+            if (featureObj == null)
+            {
+                continue;
+            }
+
+            if (featureObj.name.Contains("ScreenSpaceAmbientOcclusion", StringComparison.OrdinalIgnoreCase))
+            {
+                SerializedObject featureSo = new SerializedObject(featureObj);
+                SerializedProperty activeProp = featureSo.FindProperty("m_Active");
+                if (activeProp != null && !activeProp.boolValue)
+                {
+                    features.DeleteArrayElementAtIndex(i);
+                    UnityEngine.Object.DestroyImmediate(featureObj, true);
+                    removed = true;
+                }
+            }
+        }
+
+        if (removed)
+        {
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(rendererAsset);
+            Debug.Log("Removed inactive ScreenSpaceAmbientOcclusion feature from Universal Renderer Data.");
+        }
     }
 
     [MenuItem("Tools/Build WebGL Portfolio Demo")]
@@ -123,6 +223,29 @@ public class WebOptimizer : IPostprocessBuildWithReport
         }
     }
 
+    public void OnProcessScene(Scene scene, BuildReport report)
+    {
+        if (report == null || report.summary.platform != BuildTarget.WebGL)
+        {
+            return;
+        }
+
+        foreach (GameObject root in scene.GetRootGameObjects())
+        {
+            foreach (VideoPlayer vp in root.GetComponentsInChildren<VideoPlayer>(true))
+            {
+                if (vp.clip != null)
+                {
+                    vp.clip = null;
+                    vp.source = VideoSource.Url;
+                    vp.url = Path.Combine(Application.streamingAssetsPath, "mainmenu.mp4");
+                    vp.playOnAwake = false;
+                    vp.audioOutputMode = VideoAudioOutputMode.None;
+                }
+            }
+        }
+    }
+
     public void OnPostprocessBuild(BuildReport report)
     {
         if (report.summary.platform != BuildTarget.WebGL)
@@ -143,11 +266,11 @@ public class WebOptimizer : IPostprocessBuildWithReport
         );
         updated = updated.Replace(
             "fullscreenContainer.style.width = \"600px\";\n        fullscreenContainer.style.height = \"760px\";",
-            "var maxH = Math.max(360, window.innerHeight - 50);\n        var h = Math.min(760, maxH);\n        var w = Math.round(h * (600 / 760));\n        fullscreenContainer.style.width = w + \"px\";\n        fullscreenContainer.style.height = h + \"px\";"
+            "function fitDesktopContainer() {\n          var maxH = Math.max(360, window.innerHeight - 50);\n          var h = Math.min(760, maxH);\n          var w = Math.round(h * (600 / 760));\n          fullscreenContainer.style.width = w + \"px\";\n          fullscreenContainer.style.height = h + \"px\";\n        }\n        fitDesktopContainer();\n        window.addEventListener(\"load\", fitDesktopContainer);\n        window.addEventListener(\"resize\", fitDesktopContainer);"
         );
         updated = updated.Replace(
             "fullscreenContainer.style.width = \"600px\";\r\n        fullscreenContainer.style.height = \"760px\";",
-            "var maxH = Math.max(360, window.innerHeight - 50);\r\n        var h = Math.min(760, maxH);\r\n        var w = Math.round(h * (600 / 760));\r\n        fullscreenContainer.style.width = w + \"px\";\r\n        fullscreenContainer.style.height = h + \"px\";"
+            "function fitDesktopContainer() {\r\n          var maxH = Math.max(360, window.innerHeight - 50);\r\n          var h = Math.min(760, maxH);\r\n          var w = Math.round(h * (600 / 760));\r\n          fullscreenContainer.style.width = w + \"px\";\r\n          fullscreenContainer.style.height = h + \"px\";\r\n        }\r\n        fitDesktopContainer();\r\n        window.addEventListener(\"load\", fitDesktopContainer);\r\n        window.addEventListener(\"resize\", fitDesktopContainer);"
         );
 
         if (updated != html)
