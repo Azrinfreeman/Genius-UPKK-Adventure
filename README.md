@@ -15,13 +15,13 @@ The repository also includes Watermelon Core and game-framework systems for worl
 ## Open the project
 
 1. Clone the full repository and open its root folder through Unity Hub.
-2. Use **Unity 6000.0.62f1**, recorded in [ProjectVersion.txt](ProjectSettings/ProjectVersion.txt).
-3. Allow assets and [package dependencies](Packages/manifest.json) to resolve. The manifest includes URP 17.2.0, Input System 1.14.2, AI Navigation 2.0.8, and uGUI 2.0.0.
+2. Use **Unity 6000.6.7f1**, recorded in [ProjectVersion.txt](ProjectSettings/ProjectVersion.txt).
+3. Allow assets and [package dependencies](Packages/manifest.json) to resolve. The manifest includes URP 17.6.0, Input System 1.20.1, AI Navigation 2.0.16, and uGUI 2.6.0.
 4. Start from the `Init` scene under `Assets/Project Files/Game/Scenes/`, then check game initialization and question access using test learner data.
 
 [EditorBuildSettings.asset](ProjectSettings/EditorBuildSettings.asset) enables seven scenes: `Init`, `Game`, and `World 0` through `World 4`. `MainMenu`, `World 1_1`, and the included example scenes are disabled. The configured world scenes do not establish that every question group is reachable or complete.
 
-**External reporting:** `GameStartupController` contains a POST integration with the Hanana service. With a current player present, startup can submit a name, identifier, collected totals, and device name. The server implementation and availability were not verified; review this integration before running with real learner information.
+**WebGL portfolio mode:** Remote score/ranking endpoints are disabled on `UNITY_WEBGL` (and disabled by default unless an endpoint is configured in the Inspector). Rankings and learner profiles run locally in the browser.
 
 ## Source guide
 

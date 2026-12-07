@@ -28,6 +28,9 @@ public class TransformController2 : MonoBehaviour
     public bool isRank;
 
     [Header("For Ranking")]
+    [SerializeField]
+    private string rankingEndpoint = "";
+
     public RankingList rankings = new RankingList();
 
     [System.Serializable]
@@ -119,79 +122,113 @@ public class TransformController2 : MonoBehaviour
     {
         userIdCollection.Clear();
         userCollection.Clear();
-        //Debug.Log("fetchRanking");
-        using (
-            UnityWebRequest www = UnityWebRequest.Get(
-                ""
-            )
-        )
+
+#if !UNITY_WEBGL || UNITY_EDITOR
+        if (!string.IsNullOrEmpty(rankingEndpoint))
         {
-            yield return www.SendWebRequest();
-            if (
-                www.result == UnityWebRequest.Result.ConnectionError
-                || www.result == UnityWebRequest.Result.ProtocolError
-            )
+            using (UnityWebRequest www = UnityWebRequest.Get(rankingEndpoint))
             {
-                Debug.Log(www.error);
-                Debug.Log("error server");
-            }
-            else
-            {
-                //name in server head json must be ranking
-                //Debug.Log(www.downloadHandler.text);
-                rankings = JsonUtility.FromJson<RankingList>(www.downloadHandler.text);
-                //Debug.Log(rankings.ranking);
-                for (int i = 0; i < rankings.ranking.Length; i++)
+                yield return www.SendWebRequest();
+                if (
+                    www.result == UnityWebRequest.Result.ConnectionError
+                    || www.result == UnityWebRequest.Result.ProtocolError
+                )
                 {
-                    Transform content = Instantiate(
-                        childrenContentPrefab,
-                        new Vector3(0, 0, 0),
-                        Quaternion.identity
-                    );
-                    content.SetParent(transform);
-                    content.localScale = new Vector3(1, 1, 1);
-                    content.localPosition = new Vector3(0, 0, 0);
-
-                    listClones.Add(content);
+                    Debug.LogWarning(www.error);
                 }
-                int l = 1;
-                for (int i = 0; i < rankings.ranking.Length; i++)
+                else
                 {
-                    //name
-                    //                    Debug.Log(l.ToString() + ". ");
-
-                    //name
-                    //Debug.Log(rankings.ranking[i].nama);
-                    //score
-                    //                Debug.Log(rankings.ranking[i].score.ToString());
-                    if (
-                        rankings.ranking[i].nama.Equals(PlayerPrefs.GetString("CurrentPlayer_"))
-                        && rankings
-                            .ranking[i]
-                            .id_ingame.Equals(PlayerPrefs.GetString("CurrentPlayerid_"))
-                    )
+                    rankings = JsonUtility.FromJson<RankingList>(www.downloadHandler.text);
+                    if (rankings != null && rankings.ranking != null)
                     {
-                        listClones[i].transform.GetChild(0).GetComponent<Image>().color =
-                            new Color32(144, 0, 255, 255);
+                        PopulateRankingRows(rankings.ranking);
                     }
-                    listClones[i]
-                        .transform.GetChild(0)
-                        .transform.GetChild(0)
-                        .GetComponent<TextMeshProUGUI>()
-                        .text = l.ToString() + ". ";
-                    listClones[i]
-                        .transform.GetChild(0)
-                        .transform.GetChild(1)
-                        .GetComponent<TextMeshProUGUI>()
-                        .text = rankings.ranking[i].nama;
-                    listClones[i]
-                        .transform.GetChild(0)
-                        .transform.GetChild(2)
-                        .GetComponent<TextMeshProUGUI>()
-                        .text = rankings.ranking[i].score.ToString();
-                    l++;
                 }
             }
+            yield break;
+        }
+#endif
+        PopulateLocalRanking();
+        yield return null;
+    }
+
+    private void PopulateLocalRanking()
+    {
+        List<Ranking> localEntries = new List<Ranking>();
+        for (int i = 0; i < 20; i++)
+        {
+            string playerName = PlayerPrefs.GetString("Player_" + i);
+            if (string.IsNullOrEmpty(playerName))
+            {
+                continue;
+            }
+
+            localEntries.Add(
+                new Ranking
+                {
+                    nama = playerName,
+                    id_ingame = PlayerPrefs.GetString("Playerid_" + i),
+                    score = PlayerPrefs.GetInt("StarsCollected_" + i),
+                }
+            );
+        }
+
+        localEntries.Sort((a, b) => b.score.CompareTo(a.score));
+        rankings = new RankingList { ranking = localEntries.ToArray() };
+        PopulateRankingRows(rankings.ranking);
+    }
+
+    private void PopulateRankingRows(Ranking[] entries)
+    {
+        if (entries == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < entries.Length; i++)
+        {
+            Transform content = Instantiate(
+                childrenContentPrefab,
+                new Vector3(0, 0, 0),
+                Quaternion.identity
+            );
+            content.SetParent(transform);
+            content.localScale = new Vector3(1, 1, 1);
+            content.localPosition = new Vector3(0, 0, 0);
+
+            listClones.Add(content);
+        }
+
+        string currentPlayer = PlayerPrefs.GetString("CurrentPlayer_");
+        string currentPlayerId = PlayerPrefs.GetString("CurrentPlayerid_");
+
+        for (int i = 0; i < entries.Length; i++)
+        {
+            if (entries[i].nama.Equals(currentPlayer) && entries[i].id_ingame.Equals(currentPlayerId))
+            {
+                listClones[i].transform.GetChild(0).GetComponent<Image>().color = new Color32(
+                    144,
+                    0,
+                    255,
+                    255
+                );
+            }
+
+            listClones[i]
+                .transform.GetChild(0)
+                .transform.GetChild(0)
+                .GetComponent<TextMeshProUGUI>()
+                .text = (i + 1).ToString() + ". ";
+            listClones[i]
+                .transform.GetChild(0)
+                .transform.GetChild(1)
+                .GetComponent<TextMeshProUGUI>()
+                .text = entries[i].nama;
+            listClones[i]
+                .transform.GetChild(0)
+                .transform.GetChild(2)
+                .GetComponent<TextMeshProUGUI>()
+                .text = entries[i].score.ToString();
         }
     }
 

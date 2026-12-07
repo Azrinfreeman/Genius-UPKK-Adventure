@@ -53,51 +53,6 @@ namespace Watermelon
             CurrentPlayerName.instance.ApplyName();
             ResetMissionController.instance.SaveAll();
             yield return new WaitForSeconds(0);
-            /*
-            using (
-                UnityWebRequest www = UnityWebRequest.Get(
-                    "" + fullname
-                )
-            )
-            {
-                yield return www.SendWebRequest();
-                if (
-                    www.result == UnityWebRequest.Result.ConnectionError
-                    || www.result == UnityWebRequest.Result.ProtocolError
-                )
-                {
-                    Debug.Log(www.error);
-                    Debug.Log("error server");
-    
-                    textInput.transform.GetChild(1).GetComponent<TextMeshProUGUI>().text = "*failed to connect to internet";
-                    yield return new WaitForSeconds(1f);
-                    GetComponent<Animator>().Play("dismiss");
-                }
-                else
-                {
-                    //Debug.Log(www.downloadHandler.text);
-    
-                    if (www.downloadHandler.text.Equals("Valid"))
-                    {
-    
-                        GetComponent<Animator>().Play("dismiss");
-                        GameStartupController.instance.SaveNewPlayerName(fullname, time);
-                        GameStartupController.instance.SetAsCurrentPlayer(fullname, time);
-    
-                        PlayerPrefs.SetInt("FirstTime", 1);
-                        GameStartupController.instance.ApplyScoreAgain();
-    
-                        textInput.transform.GetChild(1).GetComponent<TextMeshProUGUI>().text = "*Valid Name";
-                        textInput.transform.GetChild(1).GetComponent<TextMeshProUGUI>().color = Color.green;
-    
-                    }
-                    else
-                    {
-                        textInput.transform.GetChild(1).GetComponent<TextMeshProUGUI>().text = "*Invalid Name";
-                    }
-                }
-            }
-            */
         }
 
         public void SubmitName()
