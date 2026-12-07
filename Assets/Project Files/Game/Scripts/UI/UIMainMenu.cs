@@ -42,6 +42,7 @@ namespace Watermelon
 
         public void RestartApp()
         {
+#if UNITY_ANDROID && !UNITY_EDITOR
             AndroidJavaClass unityPlayer = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
             AndroidJavaObject activity = unityPlayer.GetStatic<AndroidJavaObject>(
                 "currentActivity"
@@ -56,6 +57,9 @@ namespace Watermelon
             );
             intent.Call<AndroidJavaObject>("addFlags", 0x10000000); // FLAG_ACTIVITY_NEW_TASK
             activity.Call("startActivity", intent);
+#else
+            SceneManager.LoadScene(0);
+#endif
         }
 
         IEnumerator Reset()
@@ -82,8 +86,11 @@ namespace Watermelon
             level2.onClick.AddListener(OnPlayButtonClicked2);
             level3.onClick.AddListener(OnPlayButtonClicked3);
             level4.onClick.AddListener(OnPlayButtonClicked4);
-#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
-            Destroy(quitButton.gameObject);
+#if (UNITY_ANDROID || UNITY_IOS || UNITY_WEBGL) && !UNITY_EDITOR
+            if (quitButton != null)
+            {
+                Destroy(quitButton.gameObject);
+            }
 #else
             quitButton.onClick.AddListener(OnQuitButtonClicked);
 #endif
@@ -119,6 +126,14 @@ namespace Watermelon
 
                 // The video fills its render texture exactly, the image below then covers the screen
                 backgroundVideo.aspectRatio = VideoAspectRatio.Stretch;
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+                backgroundVideo.source = VideoSource.Url;
+                backgroundVideo.url = System.IO.Path.Combine(Application.streamingAssetsPath, "mainmenu.mp4");
+                backgroundVideo.audioOutputMode = VideoAudioOutputMode.None;
+                backgroundVideo.prepareCompleted -= OnBackgroundVideoPrepared;
+                backgroundVideo.prepareCompleted += OnBackgroundVideoPrepared;
+#endif
             }
 
             if (isPlaying)
@@ -141,12 +156,25 @@ namespace Watermelon
             }
         }
 
+        private void OnBackgroundVideoPrepared(VideoPlayer source)
+        {
+            FitBackgroundVideo();
+        }
+
         // Scales the video image to cover the whole parent (like CSS "cover"), so any screen shape or resolution stays filled
         private void FitBackgroundVideo()
         {
-            if (backgroundVideo == null || backgroundVideo.clip == null || backgroundVideo.targetTexture == null)
+            if (backgroundVideo == null || backgroundVideo.targetTexture == null)
             {
                 return;
+            }
+
+            float videoWidth = backgroundVideo.clip != null ? backgroundVideo.clip.width : backgroundVideo.width;
+            float videoHeight = backgroundVideo.clip != null ? backgroundVideo.clip.height : backgroundVideo.height;
+            if (videoWidth <= 0 || videoHeight <= 0)
+            {
+                videoWidth = 538f;
+                videoHeight = 720f;
             }
 
             if (backgroundImage == null)
@@ -182,7 +210,7 @@ namespace Watermelon
                 return;
             }
 
-            float videoAspect = (float)backgroundVideo.clip.width / backgroundVideo.clip.height;
+            float videoAspect = videoWidth / videoHeight;
             float width = parentSize.x;
             float height = width / videoAspect;
 

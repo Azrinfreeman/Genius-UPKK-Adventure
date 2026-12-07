@@ -8,6 +8,9 @@ public class GameStartupController : MonoBehaviour
 {
     public static GameStartupController instance;
 
+    [SerializeField]
+    private string scoreUploadEndpoint = "";
+
     void Awake()
     {
         if (!instance)
@@ -36,6 +39,14 @@ public class GameStartupController : MonoBehaviour
 
     IEnumerator InsertScoreToDB()
     {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        yield break;
+#else
+        if (string.IsNullOrEmpty(scoreUploadEndpoint))
+        {
+            yield break;
+        }
+
         string str = PlayerPrefs.GetString("CurrentPlayer_");
         if (!string.IsNullOrEmpty(str))
         {
@@ -56,14 +67,7 @@ public class GameStartupController : MonoBehaviour
                 "totalRounds",
                 PlayerPrefs.GetInt("RoundsCollected_" + PlayerPrefs.GetInt("CurrentPlayerNo_"))
             );
-            form.AddField("player_device", SystemInfo.deviceName);
-            Debug.Log(SystemInfo.deviceName);
-            using (
-                UnityWebRequest www = UnityWebRequest.Post(
-                    "",
-                    form
-                )
-            )
+            using (UnityWebRequest www = UnityWebRequest.Post(scoreUploadEndpoint, form))
             {
                 yield return www.SendWebRequest();
                 if (
@@ -71,31 +75,23 @@ public class GameStartupController : MonoBehaviour
                     || www.result == UnityWebRequest.Result.ProtocolError
                 )
                 {
-                    Debug.Log(www.error);
-                    // Debug.Log("error server");
+                    Debug.LogWarning(www.error);
                 }
                 else
                 {
                     string retrieveData = www.downloadHandler.text.Trim();
-                    if (retrieveData.Equals("Insert Successful"))
+                    if (retrieveData.Equals("Insert Successful") || retrieveData.Equals("Update Successful"))
                     {
                         Debug.Log(retrieveData);
-                        Debug.Log("First time user");
-                    }
-                    else if (retrieveData.Equals("Update Successful"))
-                    {
-                        Debug.Log(retrieveData);
-                        Debug.Log("Existing user");
                     }
                     else
                     {
-                        Debug.Log("Something else");
                         Debug.Log(retrieveData);
                     }
                 }
-                www.Dispose();
             }
         }
+#endif
     }
 
     public void ApplyScoreAgain()

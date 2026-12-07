@@ -14,6 +14,10 @@ namespace Watermelon
 
         public static void Apply()
         {
+#if UNITY_WEBGL
+            IsLowEnd = false;
+            return;
+#else
             IsLowEnd = Application.isMobilePlatform && SystemInfo.systemMemorySize < LOW_END_MEMORY_MB;
 
             if (!IsLowEnd)
@@ -31,6 +35,7 @@ namespace Watermelon
             {
                 pipelineAsset.renderScale = Mathf.Min(pipelineAsset.renderScale, LOW_END_RENDER_SCALE);
             }
+#endif
 #endif
         }
     }

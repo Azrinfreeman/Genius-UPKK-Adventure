@@ -45,34 +45,46 @@ namespace Watermelon
 
             if (File.Exists(path))
             {
-                string json = File.ReadAllText(path);
-                data = JsonUtility.FromJson<SaveData>(json);
-                Debug.Log("Save file loaded.");
-
-                PlayerPrefs.SetInt("FirstTime", data.FirstTime);
-                PlayerPrefs.SetString("CurrentPlayer_", data.CurrentPlayer);
-                PlayerPrefs.SetString("CurrentPlayerid_", data.CurrentPlayerId);
-                PlayerPrefs.SetInt("PlayerTotal", data.PlayerTotal);
-                PlayerPrefs.SetInt("CurrentPlayerNo_", data.CurrentPlayerNo);
-
-                // Restore list data
-                for (int i = 0; i < data.Player_.Count; i++)
+                try
                 {
-                    PlayerPrefs.SetString($"Player_{i}", data.Player_[i]);
-                }
+                    string json = File.ReadAllText(path);
+                    data = JsonUtility.FromJson<SaveData>(json);
+                    if (data == null)
+                    {
+                        return;
+                    }
 
-                for (int i = 0; i < data.PlayerId_.Count; i++)
+                    Debug.Log("Save file loaded.");
+
+                    PlayerPrefs.SetInt("FirstTime", data.FirstTime);
+                    PlayerPrefs.SetString("CurrentPlayer_", data.CurrentPlayer);
+                    PlayerPrefs.SetString("CurrentPlayerid_", data.CurrentPlayerId);
+                    PlayerPrefs.SetInt("PlayerTotal", data.PlayerTotal);
+                    PlayerPrefs.SetInt("CurrentPlayerNo_", data.CurrentPlayerNo);
+
+                    // Restore list data
+                    for (int i = 0; i < data.Player_.Count; i++)
+                    {
+                        PlayerPrefs.SetString($"Player_{i}", data.Player_[i]);
+                    }
+
+                    for (int i = 0; i < data.PlayerId_.Count; i++)
+                    {
+                        PlayerPrefs.SetString($"Playerid_{i}", data.PlayerId_[i]);
+                    }
+
+                    for (int i = 0; i < data.StarsCollected_.Count; i++)
+                    {
+                        int.TryParse(data.StarsCollected_[i], out int stars);
+                        PlayerPrefs.SetInt($"StarsCollected_{i}", stars);
+                    }
+
+                    PlayerPrefs.Save();
+                }
+                catch (System.Exception ex)
                 {
-                    PlayerPrefs.SetString($"Playerid_{i}", data.PlayerId_[i]);
+                    Debug.LogWarning($"Unable to read save backup: {ex.Message}");
                 }
-
-                for (int i = 0; i < data.StarsCollected_.Count; i++)
-                {
-                    int.TryParse(data.StarsCollected_[i], out int stars);
-                    PlayerPrefs.SetInt($"StarsCollected_{i}", stars);
-                }
-
-                PlayerPrefs.Save();
             }
             else
             {
@@ -82,27 +94,52 @@ namespace Watermelon
 
         public static class SaveSystem
         {
-            private static string path = Application.persistentDataPath + "/save.json";
+            private static string GetPath()
+            {
+                return Path.Combine(Application.persistentDataPath, "save.json");
+            }
 
             public static void Save(SaveData data)
             {
-                string json = JsonUtility.ToJson(data, true);
-                File.WriteAllText(path, json);
-                Debug.Log("Saved to: " + path);
+                string path = GetPath();
+                try
+                {
+                    string directory = Path.GetDirectoryName(path);
+                    if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                    {
+                        Directory.CreateDirectory(directory);
+                    }
+
+                    string json = JsonUtility.ToJson(data, true);
+                    File.WriteAllText(path, json);
+                    Debug.Log("Saved to: " + path);
+                }
+                catch (System.Exception ex)
+                {
+                    Debug.LogWarning($"Unable to write save backup: {ex.Message}");
+                }
             }
 
             public static SaveData Load()
             {
+                string path = GetPath();
                 if (!File.Exists(path))
                 {
                     Debug.Log("Save file not found, creating new.");
                     return new SaveData();
                 }
 
-                string json = File.ReadAllText(path);
-                SaveData data = JsonUtility.FromJson<SaveData>(json);
-
-                return data;
+                try
+                {
+                    string json = File.ReadAllText(path);
+                    SaveData data = JsonUtility.FromJson<SaveData>(json);
+                    return data ?? new SaveData();
+                }
+                catch (System.Exception ex)
+                {
+                    Debug.LogWarning($"Unable to load save backup: {ex.Message}");
+                    return new SaveData();
+                }
             }
         }
 

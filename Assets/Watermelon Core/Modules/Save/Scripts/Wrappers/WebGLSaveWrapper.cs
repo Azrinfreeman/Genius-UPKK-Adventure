@@ -54,7 +54,7 @@ namespace Watermelon
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")]
-        private static extern string init(string prefix);
+        private static extern void init(string prefix);
 
         [DllImport("__Internal")]
         private static extern string load(string keyName);
