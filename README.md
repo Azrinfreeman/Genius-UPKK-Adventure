@@ -1,5 +1,7 @@
 # Genius UPKK Adventure
 
+![Genius UPKK Adventure](docs/media/poster.webp)
+
 A Unity educational adventure prototype that combines a world-building game framework with Malay multiple-choice revision questions. Its custom learning layer includes question groups, answer feedback, per-player scores, and local learner profiles.
 
 ## Learning layer
