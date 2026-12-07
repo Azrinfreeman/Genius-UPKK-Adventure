@@ -7,8 +7,9 @@ A Unity educational adventure prototype that combines a world-building game fram
 - **Play in browser:** https://azrinfreeman.github.io/Genius-UPKK-Adventure/
 
 <p>
-  <img src="docs/media/world.webp" alt="Island exploration and resource gathering" width="280" />
-  <img src="docs/media/quiz.webp" alt="Malay UPKK multiple-choice quiz round" width="280" />
+  <img src="docs/media/menu.webp" alt="Main menu and island overview" width="220" />
+  <img src="docs/media/world.webp" alt="Island exploration and resource gathering" width="220" />
+  <img src="docs/media/quiz.webp" alt="Malay UPKK multiple-choice quiz round" width="220" />
 </p>
 
 ## Learning layer
