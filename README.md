@@ -4,6 +4,13 @@
 
 A Unity educational adventure prototype that combines a world-building game framework with Malay multiple-choice revision questions. Its custom learning layer includes question groups, answer feedback, per-player scores, and local learner profiles.
 
+- **Play in browser:** https://azrinfreeman.github.io/Genius-UPKK-Adventure/
+
+<p>
+  <img src="docs/media/world.webp" alt="Island exploration and resource gathering" width="280" />
+  <img src="docs/media/quiz.webp" alt="Malay UPKK multiple-choice quiz round" width="280" />
+</p>
+
 ## Learning layer
 
 - Question data covers **Akidah, Ibadah, Sirah, and Adab**, arranged into 20 declared groups across five stages.
